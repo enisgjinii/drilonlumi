@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Road Trip Games</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0d0d0d;
+    --card: #161616;
+    --accent: #f5c542;
+    --accent2: #e8533f;
+    --text: #f0ece2;
+    --muted: #666;
+    --border: #2a2a2a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  /* HEADER */
+  header { text-align: center; padding: 32px 0 28px; }
+  header .tag {
+    display: inline-block;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    margin-bottom: 14px;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 8vw, 48px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -1px;
+  }
+  header h1 span { color: var(--accent); }
+  header p { color: var(--muted); font-size: 12px; margin-top: 10px; letter-spacing: 1px; }
+
+  /* GAME SELECTOR */
+  .game-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .game-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex-shrink: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+  .tab-btn:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+
+  /* CARD */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 16px;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  /* SCORE BAR */
+  .score-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #111;
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    margin-bottom: 20px;
+  }
+  .score-item { text-align: center; }
+  .score-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .score-lbl { font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-block;
+    padding: 12px 28px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #ffd966; transform: translateY(-1px); }
+  .btn-danger { background: var(--accent2); color: #fff; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:active { transform: translateY(1px); }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+  /* WORD CHAIN */
+  .big-letter {
+    font-family: 'Syne', sans-serif;
+    font-size: 72px;
+    font-weight: 800;
+    color: var(--accent);
+    text-align: center;
+    line-height: 1;
+    padding: 16px 0;
+    text-shadow: 0 0 40px rgba(245,197,66,0.2);
+  }
+
+  .chain-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+  .chain-word {
+    background: #1e1e1e;
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  .chain-word.last { border-color: var(--accent); color: var(--accent); }
+
+  input[type="text"] {
+    width: 100%;
+    background: #111;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-top: 12px;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--muted); font-size: 13px; }
+
+  .feedback {
+    margin-top: 12px;
+    padding: 10px 14px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    min-height: 40px;
+  }
+  .feedback.ok { background: rgba(80,200,120,0.1); border-left: 3px solid #50c878; color: #50c878; }
+  .feedback.err { background: rgba(232,83,63,0.1); border-left: 3px solid var(--accent2); color: var(--accent2); }
+  .feedback.info { background: rgba(245,197,66,0.08); border-left: 3px solid var(--accent); color: var(--accent); }
+
+  /* TRIVIA */
+  .question-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 20px;
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    background: #111;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    padding: 14px 16px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .option-btn.correct { background: rgba(80,200,120,0.15); border-color: #50c878; color: #50c878; }
+  .option-btn.wrong { background: rgba(232,83,63,0.1); border-color: var(--accent2); color: var(--accent2); }
+  .option-btn:disabled { cursor: default; }
+
+  /* TRUTH OR DARE */
+  .dare-display {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    padding: 28px 12px;
+    min-height: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+  }
+  .dare-tag {
+    display: inline-block;
+    padding: 4px 14px;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+  .dare-tag.truth { background: #1a3a5c; color: #5ab4ff; }
+  .dare-tag.dare { background: #3a1a1a; color: var(--accent2); }
+
+  .type-selector { display: flex; gap: 10px; margin-bottom: 16px; }
+  .type-btn {
+    flex: 1;
+    padding: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .type-btn.truth.active { background: #1a3a5c; border-color: #5ab4ff; color: #5ab4ff; }
+  .type-btn.dare.active { background: #3a1a1a; border-color: var(--accent2); color: var(--accent2); }
+
+  /* PROGRESS */
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+
+  /* CATEGORIES */
+  .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .cat-btn {
+    padding: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: #111;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cat-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(245,197,66,0.05); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* TIMER */
+  .timer-display {
+    font-family: 'Syne', sans-serif;
+    font-size: 48px;
+    font-weight: 800;
+    text-align: center;
+    color: var(--accent);
+    letter-spacing: -2px;
+    padding: 12px 0;
+  }
+  .timer-display.warning { color: var(--accent2); animation: pulse 0.5s infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.5; } }
+
+  /* GAME OVER */
+  .game-over {
+    text-align: center;
+    padding: 24px 0;
+  }
+  .game-over .big-score {
+    font-family: 'Syne', sans-serif;
+    font-size: 80px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .game-over .label { font-size: 11px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin: 8px 0 24px; }
+
+  /* HIDDEN */
+  .game-screen { display: none; }
+  .game-screen.active { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="tag">✈ offline edition</div>
+    <h1>ROAD<br><span>GAMES</span></h1>
+    <p>3 games · no internet needed</p>
+  </header>
+
+  <!-- TABS -->
+  <div class="game-tabs">
+    <button class="tab-btn active" onclick="switchGame('chain')">Word Chain</button>
+    <button class="tab-btn" onclick="switchGame('trivia')">Trivia</button>
+    <button class="tab-btn" onclick="switchGame('tod')">Truth or Dare</button>
+  </div>
+
+  <!-- ====== WORD CHAIN ====== -->
+  <div id="game-chain" class="game-screen active">
+    <div class="score-bar">
+      <div class="score-item"><div class="score-val" id="chain-score">0</div><div class="score-lbl">Score</div></div>
+      <div class="score-item"><div class="score-val" id="chain-streak">0</div><div class="score-lbl">Streak</div></div>
+      <div class="score-item"><div class="score-val" id="chain-timer">30</div><div class="score-lbl">Secs</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Start with letter →</div>
+      <div class="big-letter" id="chain-letter">?</div>
+
+      <div id="chain-list" class="chain-list"></div>
+
+      <input type="text" id="chain-input" placeholder="Type a word..." maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+      <div class="feedback info" id="chain-feedback">Press Start to play!</div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="startChain()">Start</button>
+        <button class="btn btn-outline" onclick="resetChain()">Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">How to play</div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.8;">
+        Each word must start with the <span style="color:var(--accent)">last letter</span> of the previous word.<br>
+        No repeats. You have <span style="color:var(--accent)">30 seconds</span> per word. Keep the chain going!
+      </p>
+    </div>
+  </div>
+
+  <!-- ====== TRIVIA ====== -->
+  <div id="game-trivia" class="game-screen">
+    <div class="score-bar">
+      <div class="score-item"><div class="score-val" id="tri-score">0</div><div class="score-lbl">Score</div></div>
+      <div class="score-item"><div class="score-val" id="tri-q">0</div><div class="score-lbl">Question</div></div>
+      <div class="score-item"><div class="score-val" id="tri-total">10</div><div class="score-lbl">Total</div></div>
+    </div>
+
+    <div class="progress-bar"><div class="progress-fill" id="tri-progress" style="width:0%"></div></div>
+
+    <div id="tri-play" class="card">
+      <div class="question-text" id="tri-question">Press Start to begin!</div>
+      <div class="options" id="tri-options"></div>
+      <div class="feedback" id="tri-feedback" style="display:none"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="tri-start-btn" onclick="startTrivia()">Start Game</button>
+        <button class="btn btn-outline" id="tri-next-btn" onclick="nextTrivia()" style="display:none">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== TRUTH OR DARE ====== -->
+  <div id="game-tod" class="game-screen">
+    <div class="type-selector">
+      <button class="type-btn truth active" id="tod-truth-btn" onclick="setTodType('truth')">Truth</button>
+      <button class="type-btn dare" id="tod-dare-btn" onclick="setTodType('dare')">Dare</button>
+    </div>
+
+    <div class="card">
+      <div id="tod-tag" class="dare-tag truth">Truth</div>
+      <div class="dare-display" id="tod-display">Tap the button below to get a challenge!</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="spinTod()" style="width:100%;text-align:center">🎲 Spin!</button>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-label">Players</div>
+      <input type="text" id="player-input" placeholder="Add player name..." maxlength="20" autocomplete="off">
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="addPlayer()">Add</button>
+      </div>
+      <div id="player-list" style="margin-top:14px;font-size:12px;color:var(--muted);line-height:2;"></div>
+      <div id="tod-current-player" style="margin-top:10px;font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========================
+// WORD CHAIN
+// ========================
+let chainRunning = false, chainWords = [], chainInterval = null, chainTimeLeft = 30, chainScore = 0, chainStreak = 0;
+
+function startChain() {
+  const letters = 'abcdefghijklmnoprstw';
+  const letter = letters[Math.floor(Math.random() * letters.length)];
+  document.getElementById('chain-letter').textContent = letter.toUpperCase();
+  chainWords = [];
+  chainScore = 0;
+  chainStreak = 0;
+  chainTimeLeft = 30;
+  chainRunning = true;
+  updateChainUI();
+  document.getElementById('chain-input').focus();
+  document.getElementById('chain-feedback').className = 'feedback info';
+  document.getElementById('chain-feedback').textContent = `Start with a word beginning with "${letter.toUpperCase()}"`;
+  document.getElementById('chain-list').innerHTML = '';
+  clearInterval(chainInterval);
+  chainInterval = setInterval(() => {
+    chainTimeLeft--;
+    document.getElementById('chain-timer').textContent = chainTimeLeft;
+    if (chainTimeLeft <= 0) endChain();
+  }, 1000);
+}
+
+document.getElementById('chain-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitChain();
+});
+
+function submitChain() {
+  if (!chainRunning) return;
+  const input = document.getElementById('chain-input');
+  const word = input.value.trim().toLowerCase().replace(/[^a-z]/g,'');
+  input.value = '';
+  if (!word || word.length < 2) return;
+
+  const required = chainWords.length === 0
+    ? document.getElementById('chain-letter').textContent.toLowerCase()
+    : chainWords[chainWords.length - 1].slice(-1);
+
+  const fb = document.getElementById('chain-feedback');
+
+  if (word[0] !== required) {
+    fb.className = 'feedback err';
+    fb.textContent = `❌ Must start with "${required.toUpperCase()}"!`;
+    chainStreak = 0;
+    updateChainUI();
+    return;
+  }
+  if (chainWords.includes(word)) {
+    fb.className = 'feedback err';
+    fb.textContent = '❌ Already used!';
+    chainStreak = 0;
+    updateChainUI();
+    return;
+  }
+
+  chainWords.push(word);
+  chainScore += word.length + (chainStreak * 2);
+  chainStreak++;
+  chainTimeLeft = Math.min(chainTimeLeft + 5, 30);
+
+  fb.className = 'feedback ok';
+  fb.textContent = `✓ "${word}" +${word.length + ((chainStreak-1)*2)} pts! Next: "${word.slice(-1).toUpperCase()}"`;
+
+  // Update letter display
+  document.getElementById('chain-letter').textContent = word.slice(-1).toUpperCase();
+
+  // Update chain list
+  const list = document.getElementById('chain-list');
+  list.innerHTML = chainWords.map((w, i) =>
+    `<div class="chain-word ${i === chainWords.length-1 ? 'last' : ''}">${w}</div>`
+  ).join('');
+  list.scrollTop = list.scrollHeight;
+
+  updateChainUI();
+}
+
+function updateChainUI() {
+  document.getElementById('chain-score').textContent = chainScore;
+  document.getElementById('chain-streak').textContent = chainStreak;
+  document.getElementById('chain-timer').textContent = chainTimeLeft;
+}
+
+function endChain() {
+  clearInterval(chainInterval);
+  chainRunning = false;
+  const fb = document.getElementById('chain-feedback');
+  fb.className = 'feedback info';
+  fb.textContent = `⏱ Time's up! Final score: ${chainScore} pts · ${chainWords.length} words`;
+}
+
+function resetChain() {
+  clearInterval(chainInterval);
+  chainRunning = false;
+  chainWords = [];
+  chainScore = 0;
+  chainStreak = 0;
+  chainTimeLeft = 30;
+  document.getElementById('chain-letter').textContent = '?';
+  document.getElementById('chain-list').innerHTML = '';
+  document.getElementById('chain-feedback').className = 'feedback info';
+  document.getElementById('chain-feedback').textContent = 'Press Start to play!';
+  updateChainUI();
+}
+
+// ========================
+// TRIVIA
+// ========================
+const triviaQuestions = [
+  {q:"What is the capital of Australia?",a:"Canberra",o:["Sydney","Melbourne","Canberra","Perth"]},
+  {q:"How many sides does a hexagon have?",a:"6",o:["5","6","7","8"]},
+  {q:"Which planet is closest to the Sun?",a:"Mercury",o:["Venus","Earth","Mercury","Mars"]},
+  {q:"What is the chemical symbol for gold?",a:"Au",o:["Go","Gd","Au","Ag"]},
+  {q:"How many bones are in the human body?",a:"206",o:["180","206","230","256"]},
+  {q:"Which country invented pizza?",a:"Italy",o:["Greece","Italy","Spain","France"]},
+  {q:"What is the fastest land animal?",a:"Cheetah",o:["Lion","Horse","Cheetah","Leopard"]},
+  {q:"In what year did World War II end?",a:"1945",o:["1942","1943","1944","1945"]},
+  {q:"What is the largest ocean on Earth?",a:"Pacific",o:["Atlantic","Indian","Pacific","Arctic"]},
+  {q:"Who painted the Mona Lisa?",a:"Leonardo da Vinci",o:["Michelangelo","Raphael","Leonardo da Vinci","Caravaggio"]},
+  {q:"What is H₂O?",a:"Water",o:["Oxygen","Hydrogen","Water","Carbon dioxide"]},
+  {q:"How many continents are there?",a:"7",o:["5","6","7","8"]},
+  {q:"Which animal is the largest on Earth?",a:"Blue whale",o:["Elephant","Giraffe","Blue whale","Shark"]},
+  {q:"What language do people speak in Brazil?",a:"Portuguese",o:["Spanish","Portuguese","French","English"]},
+  {q:"How many strings does a standard guitar have?",a:"6",o:["4","5","6","7"]},
+  {q:"What is the square root of 144?",a:"12",o:["11","12","13","14"]},
+  {q:"Which gas do plants absorb from the air?",a:"Carbon dioxide",o:["Oxygen","Nitrogen","Carbon dioxide","Helium"]},
+  {q:"In which city is the Eiffel Tower?",a:"Paris",o:["Rome","London","Paris","Berlin"]},
+  {q:"What is the smallest country in the world?",a:"Vatican City",o:["Monaco","San Marino","Vatican City","Liechtenstein"]},
+  {q:"How many players are on a soccer team?",a:"11",o:["9","10","11","12"]},
+];
+
+let triIndex = 0, triScore = 0, triShuffled = [], triAnswered = false;
+
+function startTrivia() {
+  triShuffled = [...triviaQuestions].sort(() => Math.random() - 0.5).slice(0, 10);
+  triIndex = 0;
+  triScore = 0;
+  document.getElementById('tri-start-btn').style.display = 'none';
+  document.getElementById('tri-total').textContent = triShuffled.length;
+  showTrivia();
+}
+
+function showTrivia() {
+  triAnswered = false;
+  const q = triShuffled[triIndex];
+  document.getElementById('tri-question').textContent = q.q;
+  document.getElementById('tri-q').textContent = triIndex + 1;
+  document.getElementById('tri-score').textContent = triScore;
+  document.getElementById('tri-progress').style.width = ((triIndex / triShuffled.length) * 100) + '%';
+  document.getElementById('tri-feedback').style.display = 'none';
+  document.getElementById('tri-next-btn').style.display = 'none';
+
+  const opts = [...q.o].sort(() => Math.random() - 0.5);
+  document.getElementById('tri-options').innerHTML = opts.map(o =>
+    `<button class="option-btn" onclick="answerTrivia(this,'${o.replace(/'/g,"\\'")}','${q.a.replace(/'/g,"\\'")}')">${o}</button>`
+  ).join('');
+}
+
+function answerTrivia(btn, choice, correct) {
+  if (triAnswered) return;
+  triAnswered = true;
+  const fb = document.getElementById('tri-feedback');
+  fb.style.display = 'block';
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.disabled = true;
+    if (b.textContent === correct) b.classList.add('correct');
+  });
+  if (choice === correct) {
+    triScore++;
+    btn.classList.add('correct');
+    fb.className = 'feedback ok';
+    fb.textContent = '✓ Correct!';
+  } else {
+    btn.classList.add('wrong');
+    fb.className = 'feedback err';
+    fb.textContent = `✗ Correct answer: ${correct}`;
+  }
+  document.getElementById('tri-score').textContent = triScore;
+  document.getElementById('tri-next-btn').style.display = 'inline-block';
+
+  if (triIndex === triShuffled.length - 1) {
+    document.getElementById('tri-next-btn').textContent = 'See Results →';
+  }
+}
+
+function nextTrivia() {
+  triIndex++;
+  if (triIndex >= triShuffled.length) {
+    document.getElementById('tri-question').textContent = `Game over! You scored ${triScore}/${triShuffled.length}`;
+    document.getElementById('tri-options').innerHTML = '';
+    document.getElementById('tri-feedback').style.display = 'none';
+    document.getElementById('tri-next-btn').style.display = 'none';
+    document.getElementById('tri-progress').style.width = '100%';
+    document.getElementById('tri-start-btn').textContent = 'Play Again';
+    document.getElementById('tri-start-btn').style.display = 'inline-block';
+    return;
+  }
+  showTrivia();
+}
+
+// ========================
+// TRUTH OR DARE
+// ========================
+const truths = [
+  "What's the most embarrassing thing that happened to you this year?",
+  "What's a secret you've never told your family?",
+  "If you could change one decision you made, what would it be?",
+  "What's the weirdest dream you've ever had?",
+  "Who was your first crush and what happened?",
+  "What's the most childish thing you still do?",
+  "What's a lie you told that got out of hand?",
+  "If you could be invisible for a day, what would you do?",
+  "What's the most ridiculous thing you're afraid of?",
+  "What's your most embarrassing nickname story?",
+  "Have you ever ghosted someone? Why?",
+  "What's a habit you have that others would find weird?",
+  "What's the worst gift you ever received?",
+  "What's something you've pretended to enjoy but secretly hate?",
+  "If your life were a movie, what genre would it be?",
+];
+
+const dares = [
+  "Do your best impression of someone in the car for 30 seconds.",
+  "Sing the chorus of a song chosen by the group.",
+  "Do 15 jumping jacks right now.",
+  "Talk in an accent for the next 3 rounds.",
+  "Make a face as ugly as possible and hold it for 10 seconds.",
+  "Say the alphabet backwards as fast as you can.",
+  "Come up with a rap about the current road trip.",
+  "Describe the person to your left using only adjectives about food.",
+  "Do your best robot dance for 20 seconds.",
+  "Try to lick your elbow.",
+  "Speak only in rhymes for the next 2 minutes.",
+  "Tell an embarrassing joke and keep a straight face.",
+  "Imitate an animal chosen by the group for 30 seconds.",
+  "Do a 30-second stand-up comedy bit about traveling.",
+  "Describe your dream vacation using only hand gestures.",
+];
+
+let todType = 'truth', todPlayers = [], todCurrentPlayer = 0;
+
+function setTodType(type) {
+  todType = type;
+  document.getElementById('tod-truth-btn').classList.toggle('active', type === 'truth');
+  document.getElementById('tod-dare-btn').classList.toggle('active', type === 'dare');
+}
+
+function spinTod() {
+  const list = todType === 'truth' ? truths : dares;
+  const item = list[Math.floor(Math.random() * list.length)];
+  const tag = document.getElementById('tod-tag');
+  tag.className = 'dare-tag ' + todType;
+  tag.textContent = todType === 'truth' ? 'Truth' : 'Dare';
+  document.getElementById('tod-display').textContent = item;
+
+  if (todPlayers.length > 0) {
+    const name = todPlayers[todCurrentPlayer % todPlayers.length];
+    document.getElementById('tod-current-player').textContent = `👤 ${name}'s turn`;
+    todCurrentPlayer++;
+  }
+}
+
+function addPlayer() {
+  const input = document.getElementById('player-input');
+  const name = input.value.trim();
+  if (!name) return;
+  todPlayers.push(name);
+  input.value = '';
+  renderPlayers();
+}
+
+function renderPlayers() {
+  document.getElementById('player-list').innerHTML = todPlayers.map((p, i) =>
+    `<span style="margin-right:12px;color:var(--text)">👤 ${p}</span>`
+  ).join('');
+}
+
+// ========================
+// TAB SWITCHING
+// ========================
+function switchGame(id) {
+  document.querySelectorAll('.game-screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('game-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
